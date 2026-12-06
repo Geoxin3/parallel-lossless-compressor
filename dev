@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+PRESET="linux-debug"
+
+case "${1:-}" in
+  configure)
+    cmake --preset "$PRESET"
+    ;;
+
+  build)
+    cmake --build --preset "$PRESET"
+    ;;
+
+  test)
+    ctest --preset "$PRESET"
+    ;;
+
+  run)
+    cmake --build --preset "$PRESET" --target run
+    ;;
+
+  sanitize)
+    PRESET="linux-sanitizers"
+    cmake --preset "$PRESET"
+    cmake --build --preset "$PRESET"
+    ctest --preset "$PRESET"
+    ;;
+
+  release)
+    PRESET="linux-release"
+    cmake --preset "$PRESET"
+    cmake --build --preset "$PRESET"
+    ;;
+
+  clean)
+    cmake --build --preset "$PRESET" --target clean
+    ;;
+
+  *)
+    echo "Parallel Lossless Compressor development commands"
+    echo
+    echo "Usage: ./dev <command>"
+    echo
+    echo "Commands:"
+    echo "  configure  Configure debug build"
+    echo "  build      Build debug configuration"
+    echo "  test       Run debug tests"
+    echo "  run        Build and run application"
+    echo "  sanitize   Build and test with sanitizers"
+    echo "  release    Build release configuration"
+    echo "  clean      Clean debug build"
+    exit 1
+    ;;
+esac
