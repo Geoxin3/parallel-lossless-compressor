@@ -21,6 +21,7 @@ include(cmake/Sanitizers.cmake)
 # Core library
 add_library(compressor_core STATIC
   src/version.cpp
+  src/lzw.cpp
 )
 
 target_include_directories(compressor_core
@@ -68,6 +69,7 @@ if(BUILD_TESTING)
 
   add_executable(compressor_tests
     tests/test_version.cpp
+    tests/test_lzw.cpp
   )
 
   target_link_libraries(compressor_tests
