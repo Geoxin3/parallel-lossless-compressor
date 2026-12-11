@@ -68,3 +68,122 @@ TEST_CASE("Encoder lookup distinguishes different keys") {
   CHECK(map.at(key1) == 256);
   CHECK(map.at(key2) == 257);
 }
+
+TEST_CASE("Encoder handles continuous input") {
+  lzw::Encoder enc;
+
+  std::string input = "ABABA";
+  std::vector<std::uint8_t> input_bytes{input.begin(), input.end()};
+  std::vector<std::uint16_t> output_bytes;
+
+  enc.feed(input_bytes, output_bytes);
+  enc.finish(output_bytes);
+
+  const std::vector<uint16_t> expected{65, 66, 256, 65};
+
+  CHECK(output_bytes == expected);
+}
+
+TEST_CASE("Encoder handles chunked input") {
+  lzw::Encoder enc;
+
+  std::string input = "AB";
+  std::string input2 = "ABA";
+  std::vector<std::uint8_t> input_bytes{input.begin(), input.end()};
+  std::vector<std::uint8_t> input_bytes2{input2.begin(), input2.end()};
+  std::vector<std::uint16_t> output_bytes;
+
+  enc.feed(input_bytes, output_bytes);
+  enc.feed(input_bytes2, output_bytes);
+  enc.finish(output_bytes);
+
+  const std::vector<uint16_t> expected{65, 66, 256, 65};
+
+  CHECK(output_bytes == expected);
+}
+
+TEST_CASE("Encoder preserves sequence across a chunked boundary") {
+  lzw::Encoder enc;
+
+  std::string input = "A";
+  std::string input2 = "BABA";
+  std::vector<std::uint8_t> input_bytes{input.begin(), input.end()};
+  std::vector<std::uint8_t> input_bytes2{input2.begin(), input2.end()};
+  std::vector<std::uint16_t> output_bytes;
+
+  enc.feed(input_bytes, output_bytes);
+  enc.feed(input_bytes2, output_bytes);
+  enc.finish(output_bytes);
+
+  const std::vector<uint16_t> expected{65, 66, 256, 65};
+
+  CHECK(output_bytes == expected);
+}
+
+TEST_CASE("Encoder handles empty input") {
+  lzw::Encoder enc;
+
+  std::vector<std::uint8_t> input_bytes;
+  std::vector<std::uint16_t> output_bytes;
+
+  enc.feed(input_bytes, output_bytes);
+  enc.finish(output_bytes);
+
+  const std::vector<uint16_t> expected;
+
+  CHECK(output_bytes == expected);
+}
+
+TEST_CASE("Encoder handles a single input") {
+  lzw::Encoder enc;
+
+  std::string input = "A";
+  std::vector<std::uint8_t> input_bytes{input.begin(), input.end()};
+  std::vector<std::uint16_t> output_bytes;
+
+  enc.feed(input_bytes, output_bytes);
+  enc.finish(output_bytes);
+
+  const std::vector<uint16_t> expected{65};
+
+  CHECK(output_bytes == expected);
+}
+
+TEST_CASE("Encoder handles repeated input") {
+  lzw::Encoder enc;
+
+  std::string input = "AAAAA";
+  std::vector<std::uint8_t> input_bytes{input.begin(), input.end()};
+  std::vector<std::uint16_t> output_bytes;
+
+  enc.feed(input_bytes, output_bytes);
+  enc.finish(output_bytes);
+
+  const std::vector<uint16_t> expected{65, 256, 256};
+
+  CHECK(output_bytes == expected);
+}
+
+TEST_CASE("Encoder fills its dictionary") {
+  lzw::Encoder enc;
+
+  std::vector<std::uint8_t> input_bytes;
+  std::uint32_t state = 123456789;
+  for (std::size_t i = 0; i < 100000; ++i) {
+    state = state * 1664525 + 1013904223;
+    input_bytes.push_back(static_cast<uint8_t>(state >> 24));
+  }
+  std::vector<std::uint16_t> output_bytes;
+
+  enc.feed(input_bytes, output_bytes);
+  enc.finish(output_bytes);
+
+  const std::size_t output_size_before = output_bytes.size();
+
+  enc.feed(input_bytes, output_bytes);
+  enc.finish(output_bytes);
+
+  CHECK(enc.next_code == 65536);
+  CHECK(enc.encoder_lookup.size() == 65280);
+  CHECK(output_bytes.size() > output_size_before);
+}

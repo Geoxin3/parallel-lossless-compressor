@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -37,5 +38,7 @@ struct Encoder {
   std::optional<std::uint16_t> current_code;
 
   Encoder();
+  void feed(std::span<const std::uint8_t> input, std::vector<std::uint16_t>& output);
+  void finish(std::vector<std::uint16_t>& output);
 };
 } // namespace lzw
