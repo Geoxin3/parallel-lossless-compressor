@@ -2,39 +2,88 @@
 
 set -euo pipefail
 
-PRESET="linux-debug"
+DEFAULT_PRESET="linux-debug"
+ACTIVE_PRESET_FILE="build/.active-preset"
+
+get_active_preset() {
+  if [[ -f "$ACTIVE_PRESET_FILE" ]]; then
+    local preset
+    preset=$(<"$ACTIVE_PRESET_FILE")
+
+    case "$preset" in
+      linux-debug|linux-release|linux-sanitizers)
+        echo "$preset"
+        return
+        ;;
+      *)
+        echo "Error: Invalid active preset: $preset" >&2
+        return 1
+        ;;
+    esac
+  fi
+
+  echo "$DEFAULT_PRESET"
+}
+
+set_active_preset() {
+  mkdir -p build
+  printf '%s\n' "$1" > "$ACTIVE_PRESET_FILE"
+}
+
+publish_compile_commands() {
+  local database="build/$1/compile_commands.json"
+
+  if [[ ! -f "$database" ]]; then
+    echo "Error: Compilation database not found: $database" >&2
+    return 1
+  fi
+
+  cmake -E copy_if_different "$database" compile_commands.json
+}
+
+configure_preset() {
+  local preset="$1"
+
+  cmake --preset "$preset"
+  publish_compile_commands "$preset"
+  set_active_preset "$preset"
+}
 
 case "${1:-}" in
   configure)
-    cmake --preset "$PRESET"
+    configure_preset "linux-debug"
     ;;
 
   build)
+    PRESET=$(get_active_preset)
     cmake --build --preset "$PRESET"
     ;;
 
   test)
+    PRESET=$(get_active_preset)
     ctest --preset "$PRESET"
     ;;
 
   run)
+    PRESET=$(get_active_preset)
     cmake --build --preset "$PRESET" --target run
     ;;
 
   sanitize)
     PRESET="linux-sanitizers"
-    cmake --preset "$PRESET"
+    configure_preset "$PRESET"
     cmake --build --preset "$PRESET"
     ctest --preset "$PRESET"
     ;;
 
   release)
     PRESET="linux-release"
-    cmake --preset "$PRESET"
+    configure_preset "$PRESET"
     cmake --build --preset "$PRESET"
     ;;
 
   clean)
+    PRESET=$(get_active_preset)
     cmake --build --preset "$PRESET" --target clean
     ;;
 
@@ -44,13 +93,13 @@ case "${1:-}" in
     echo "Usage: ./dev <command>"
     echo
     echo "Commands:"
-    echo "  configure  Configure debug build"
-    echo "  build      Build debug configuration"
-    echo "  test       Run debug tests"
-    echo "  run        Build and run application"
-    echo "  sanitize   Build and test with sanitizers"
-    echo "  release    Build release configuration"
-    echo "  clean      Clean debug build"
+    echo "  configure  Configure and select debug build"
+    echo "  build      Build active configuration"
+    echo "  test       Test active configuration"
+    echo "  run        Build and run active configuration"
+    echo "  sanitize   Configure, build and test with sanitizers"
+    echo "  release    Configure and build release configuration"
+    echo "  clean      Clean active configuration"
     exit 1
     ;;
 esac
