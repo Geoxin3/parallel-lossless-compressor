@@ -69,8 +69,9 @@ if(BUILD_TESTING)
 
   add_executable(compressor_tests
     tests/test_version.cpp
-    tests/test_lzw.cpp
-    tests/test_lzw_roundtrip.cpp
+    tests/unit/test_lzw_encoder.cpp
+    tests/unit/test_lzw_decoder.cpp
+    tests/integration/test_lzw_roundtrip.cpp
   )
 
   target_link_libraries(compressor_tests
