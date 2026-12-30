@@ -1,0 +1,27 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <vector>
+
+namespace huffman {
+// type alias
+using FrequencyTable = std::array<std::uint8_t, 256>;
+
+FrequencyTable count_frequencies(std::span<const std::uint8_t> input);
+
+// huffman node
+struct HuffmanNode {
+  std::uint64_t frequency;
+  std::uint8_t symbol;
+
+  std::unique_ptr<HuffmanNode> left;
+  std::unique_ptr<HuffmanNode> right;
+
+  bool is_leaf() const;
+};
+
+std::vector<std::unique_ptr<HuffmanNode>> create_leaf_nodes(const FrequencyTable& freq);
+} // namespace huffman

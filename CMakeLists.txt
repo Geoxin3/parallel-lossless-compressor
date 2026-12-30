@@ -22,6 +22,7 @@ include(cmake/Sanitizers.cmake)
 add_library(compressor_core STATIC
   src/version.cpp
   src/lzw.cpp
+  src/huffman.cpp
 )
 
 target_include_directories(compressor_core
@@ -72,6 +73,7 @@ if(BUILD_TESTING)
     tests/unit/test_lzw_encoder.cpp
     tests/unit/test_lzw_decoder.cpp
     tests/integration/test_lzw_roundtrip.cpp
+    tests/unit/test_huffman_encoder.cpp
   )
 
   target_link_libraries(compressor_tests
