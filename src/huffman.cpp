@@ -1,5 +1,6 @@
 #include "compressor/huffman.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace huffman {
@@ -31,5 +32,48 @@ std::vector<std::unique_ptr<HuffmanNode>> create_leaf_nodes(const FrequencyTable
     vec.push_back(std::move(node));
   }
   return vec;
+}
+
+// tree construction
+std::unique_ptr<HuffmanNode> build_tree(const FrequencyTable& freq) {
+  auto heap = create_leaf_nodes(freq);
+  if (heap.empty()) {
+    return nullptr;
+  }
+  // comparator
+  auto comp = [](const std::unique_ptr<HuffmanNode>& a, const std::unique_ptr<HuffmanNode>& b) {
+    if (a->frequency > b->frequency) {
+      return true;
+    } else if (a->frequency == b->frequency) {
+      if (a->symbol > b->symbol) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
+  };
+  std::make_heap(heap.begin(), heap.end(), comp);
+  // returns minimum node
+  auto take_min = [&heap, &comp]() {
+    std::pop_heap(heap.begin(), heap.end(), comp);
+    auto min = std::move(heap.back());
+    heap.pop_back();
+    return min;
+  };
+  // parent construction
+  while (heap.size() > 1) {
+    auto first = take_min();
+    auto second = take_min();
+    auto parent = std::make_unique<HuffmanNode>();
+    parent->frequency = first->frequency + second->frequency;
+    parent->symbol = std::min(first->symbol, second->symbol);
+    parent->left = std::move(first);
+    parent->right = std::move(second);
+    heap.push_back(std::move(parent));
+    std::push_heap(heap.begin(), heap.end(), comp);
+  }
+  return std::move(heap.front());
 }
 } // namespace huffman

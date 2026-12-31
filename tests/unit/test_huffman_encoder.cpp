@@ -104,3 +104,85 @@ TEST_CASE("Creating leaf nodes that handles boundary values") {
   CHECK(nodes[1]->symbol == 255); // no ascii value for 255
   CHECK(nodes[1]->is_leaf() == true);
 }
+
+TEST_CASE("Building tree hanldes single symbol") {
+  huffman::FrequencyTable freq{};
+  freq['A'] = 5;
+
+  auto root = huffman::build_tree(freq);
+
+  CHECK(root != nullptr);
+  CHECK(root->is_leaf());
+  CHECK(root->frequency == 5);
+  CHECK(root->symbol == 'A');
+}
+
+// helper for tree traversal
+void traverse(const huffman::HuffmanNode* current_node, std::array<int, 256>& symbol_counts,
+              bool& valid_structure) {
+  if (current_node != nullptr) {
+    if (current_node->is_leaf()) {
+      symbol_counts[current_node->symbol]++;
+      return;
+    } else {
+      if (!current_node->left || !current_node->right) {
+        valid_structure = false;
+      }
+    }
+    traverse(current_node->left.get(), symbol_counts, valid_structure);
+    traverse(current_node->right.get(), symbol_counts, valid_structure);
+  }
+}
+
+TEST_CASE("Building tree hanldes multiple symbol") {
+  huffman::FrequencyTable freq{};
+  freq['A'] = 5;
+  freq['B'] = 3;
+  freq['C'] = 1;
+  std::array<int, 256> symbol_counts{};
+  bool valid_structure = true;
+
+  auto root = huffman::build_tree(freq);
+  traverse(root.get(), symbol_counts, valid_structure);
+
+  CHECK(root != nullptr);
+  CHECK_FALSE(root->is_leaf());
+  CHECK(root->frequency == 9);
+  CHECK(root->left != nullptr);
+  CHECK(root->right != nullptr);
+
+  CHECK(symbol_counts['A'] == 1);
+  CHECK(symbol_counts['B'] == 1);
+  CHECK(symbol_counts['C'] == 1);
+  CHECK(symbol_counts['D'] == 0);
+  CHECK(valid_structure);
+}
+
+TEST_CASE("Building tree hanldes all 256 symbol") {
+  huffman::FrequencyTable freq{};
+  freq.fill(1);
+  std::array<int, 256> symbol_counts{};
+  bool valid_structure = true;
+
+  auto root = huffman::build_tree(freq);
+  traverse(root.get(), symbol_counts, valid_structure);
+
+  CHECK(root != nullptr);
+  CHECK_FALSE(root->is_leaf());
+  CHECK(root->frequency == 256);
+  CHECK(root->left != nullptr);
+  CHECK(root->right != nullptr);
+
+  for (std::size_t index = 0; index < symbol_counts.size(); index++) {
+    CHECK(symbol_counts[index] == 1);
+  }
+  CHECK(valid_structure);
+}
+
+TEST_CASE("Building tree handles empty frequency table") {
+  huffman::FrequencyTable freq{};
+
+  auto root = huffman::build_tree(freq);
+
+  CHECK(root == nullptr);
+}
