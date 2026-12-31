@@ -76,4 +76,27 @@ std::unique_ptr<HuffmanNode> build_tree(const FrequencyTable& freq) {
   }
   return std::move(heap.front());
 }
+
+// generate code for huffman nodes
+void generate_code(const HuffmanNode* node, HuffmanCode& current_code, CodeTable& code_table) {
+  if (node != nullptr) {
+    if (node->is_leaf()) {
+      // single symbol tree case
+      if (current_code.empty()) {
+        current_code.push_back(false);
+      }
+      code_table[node->symbol] = current_code;
+      return;
+    }
+    // left
+    current_code.push_back(false);
+    generate_code(node->left.get(), current_code, code_table);
+    current_code.pop_back();
+
+    // right
+    current_code.push_back(true);
+    generate_code(node->right.get(), current_code, code_table);
+    current_code.pop_back();
+  }
+}
 } // namespace huffman

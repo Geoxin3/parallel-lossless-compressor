@@ -186,3 +186,48 @@ TEST_CASE("Building tree handles empty frequency table") {
 
   CHECK(root == nullptr);
 }
+
+// helper to find one huffman code is a prefix of another
+bool is_prefix(const huffman::HuffmanCode& shorter, const huffman::HuffmanCode& longer) {
+  if (shorter.size() > longer.size()) {
+    return false;
+  }
+  return std::equal(shorter.begin(), shorter.end(), longer.begin());
+}
+
+TEST_CASE("Generate huffman code for all symbol with non-empty code") {
+  std::vector<uint8_t> input{'A', 'A', 'A', 'A', 'A', 'B', 'B', 'B', 'C', 'C'};
+  huffman::FrequencyTable freq = huffman::count_frequencies(input);
+
+  auto root = huffman::build_tree(freq);
+
+  huffman::HuffmanCode current_code;
+  huffman::CodeTable code_table;
+
+  huffman::generate_code(root.get(), current_code, code_table);
+
+  CHECK_FALSE(code_table['A'].empty());
+  CHECK_FALSE(code_table['B'].empty());
+  CHECK_FALSE(code_table['C'].empty());
+
+  CHECK_FALSE(is_prefix(code_table['A'], code_table['B']));
+  CHECK_FALSE(is_prefix(code_table['B'], code_table['A']));
+  CHECK_FALSE(is_prefix(code_table['A'], code_table['C']));
+  CHECK_FALSE(is_prefix(code_table['C'], code_table['A']));
+  CHECK_FALSE(is_prefix(code_table['B'], code_table['C']));
+  CHECK_FALSE(is_prefix(code_table['C'], code_table['B']));
+}
+
+TEST_CASE("Generate huffman code for a single symbol") {
+  std::vector<uint8_t> input{'A', 'A', 'A', 'A', 'A'};
+  huffman::FrequencyTable freq = huffman::count_frequencies(input);
+
+  auto root = huffman::build_tree(freq);
+
+  huffman::HuffmanCode current_code;
+  huffman::CodeTable code_table;
+
+  huffman::generate_code(root.get(), current_code, code_table);
+
+  CHECK_FALSE(code_table['A'].empty());
+}

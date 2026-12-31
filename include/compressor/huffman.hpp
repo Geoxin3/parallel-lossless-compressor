@@ -9,6 +9,8 @@
 namespace huffman {
 // type alias
 using FrequencyTable = std::array<std::uint64_t, 256>;
+using HuffmanCode = std::vector<bool>;
+using CodeTable = std::array<HuffmanCode, 256>;
 
 FrequencyTable count_frequencies(std::span<const std::uint8_t> input);
 
@@ -25,4 +27,5 @@ struct HuffmanNode {
 
 std::vector<std::unique_ptr<HuffmanNode>> create_leaf_nodes(const FrequencyTable& freq);
 std::unique_ptr<HuffmanNode> build_tree(const FrequencyTable& freq);
+void generate_code(const HuffmanNode* node, HuffmanCode& current_code, CodeTable& code_table);
 } // namespace huffman
