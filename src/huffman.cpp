@@ -99,4 +99,28 @@ void generate_code(const HuffmanNode* node, HuffmanCode& current_code, CodeTable
     current_code.pop_back();
   }
 }
+
+//
+EncodedData encode(std::span<const std::uint8_t> input, const CodeTable& code_table) {
+  EncodedData encode_data;
+  std::uint8_t current_byte{};
+  std::size_t counter{};
+  for (std::size_t index = 0; index < input.size(); index++) {
+    const auto& code = code_table[input[index]];
+    for (bool bit : code) {
+      current_byte |= static_cast<std::uint8_t>(static_cast<std::uint8_t>(bit) << (7 - counter));
+      ++counter;
+      ++encode_data.bit_count;
+      if (counter == 8) {
+        encode_data.bytes.push_back(current_byte);
+        current_byte = 0;
+        counter = 0;
+      }
+    }
+  }
+  if (counter != 0) {
+    encode_data.bytes.push_back(current_byte);
+  }
+  return encode_data;
+}
 } // namespace huffman

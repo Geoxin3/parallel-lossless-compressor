@@ -28,4 +28,11 @@ struct HuffmanNode {
 std::vector<std::unique_ptr<HuffmanNode>> create_leaf_nodes(const FrequencyTable& freq);
 std::unique_ptr<HuffmanNode> build_tree(const FrequencyTable& freq);
 void generate_code(const HuffmanNode* node, HuffmanCode& current_code, CodeTable& code_table);
+
+struct EncodedData {
+  std::vector<std::uint8_t> bytes;
+  std::uint64_t bit_count{};
+};
+
+EncodedData encode(std::span<const std::uint8_t> input, const CodeTable& code_table);
 } // namespace huffman

@@ -1,6 +1,7 @@
 #include "compressor/huffman.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 
 TEST_CASE("Frequency counting handles repeated bytes") {
   std::vector<std::uint8_t> input = {'A', 'A', 'A', 'B', 'B'};
@@ -230,4 +231,52 @@ TEST_CASE("Generate huffman code for a single symbol") {
   huffman::generate_code(root.get(), current_code, code_table);
 
   CHECK_FALSE(code_table['A'].empty());
+}
+
+TEST_CASE("Huffman encoding handles single input") {
+  std::vector<uint8_t> input{'A', 'A', 'A', 'A', 'A'};
+  huffman::CodeTable code_table;
+  code_table['A'] = {false}; // 0
+
+  auto code = huffman::encode(input, code_table);
+
+  CHECK(code.bytes.size() == 1);
+  CHECK(code.bytes[0] == 0);
+  CHECK(code.bit_count == 5);
+}
+
+TEST_CASE("Huffman encoding packs bits into a complete byte") {
+  std::vector<uint8_t> input{'B', 'B', 'B', 'B'};
+  huffman::CodeTable code_table;
+  code_table['B'] = {true, false}; // 10
+
+  auto code = huffman::encode(input, code_table);
+
+  CHECK(code.bytes.size() == 1);
+  CHECK(code.bytes[0] == 0xAA);
+  CHECK(code.bit_count == 8);
+}
+
+TEST_CASE("Huffman encoding hanldes partial byte padding") {
+  std::vector<uint8_t> input{'A', 'B', 'C'};
+  huffman::CodeTable code_table;
+  code_table['A'] = {false};       // 0
+  code_table['B'] = {true, false}; // 10
+  code_table['C'] = {true, true};  // 11
+
+  auto code = huffman::encode(input, code_table);
+
+  CHECK(code.bytes.size() == 1);
+  CHECK(code.bytes[0] == 0x58);
+  CHECK(code.bit_count == 5);
+}
+
+TEST_CASE("Huffman encoding handles empty input") {
+  std::vector<std::uint8_t> input;
+  huffman::CodeTable code_table;
+
+  auto code = huffman::encode(input, code_table);
+
+  CHECK(code.bytes.empty());
+  CHECK(code.bit_count == 0);
 }
