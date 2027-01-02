@@ -35,4 +35,5 @@ struct EncodedData {
 };
 
 EncodedData encode(std::span<const std::uint8_t> input, const CodeTable& code_table);
+EncodedData serialize_tree(const HuffmanNode* node);
 } // namespace huffman

@@ -280,3 +280,69 @@ TEST_CASE("Huffman encoding handles empty input") {
   CHECK(code.bytes.empty());
   CHECK(code.bit_count == 0);
 }
+
+TEST_CASE("Huffman tree serialization hanldes a single leaf") {
+  huffman::HuffmanNode node{};
+  node.symbol = 'A';
+  node.frequency = 1;
+
+  auto serialized = huffman::serialize_tree(&node);
+
+  REQUIRE(serialized.bit_count == 9);
+  REQUIRE(serialized.bytes.size() == 2);
+
+  CHECK(serialized.bytes[0] == 0xA0);
+  CHECK(serialized.bytes[1] == 0x80);
+}
+
+TEST_CASE("Huffman tree serialization handles multiple leafs") {
+  huffman::HuffmanNode root{};
+  huffman::HuffmanNode left{};
+  huffman::HuffmanNode right{};
+
+  left.symbol = 'A';
+  left.frequency = 2;
+
+  right.symbol = 'B';
+  right.frequency = 3;
+
+  root.frequency = 5;
+  root.left = std::make_unique<huffman::HuffmanNode>(std::move(left));
+  root.right = std::make_unique<huffman::HuffmanNode>(std::move(right));
+
+  auto serialized = huffman::serialize_tree(&root);
+
+  REQUIRE(serialized.bit_count == 19);
+  REQUIRE(serialized.bytes.size() == 3);
+
+  CHECK(serialized.bytes[0] == 0x50);
+  CHECK(serialized.bytes[1] == 0x68);
+  CHECK(serialized.bytes[2] == 0x40);
+}
+
+TEST_CASE("Huffman tree handles empty input") {
+  auto serialized = huffman::serialize_tree(nullptr);
+
+  REQUIRE(serialized.bit_count == 0);
+  CHECK(serialized.bytes.empty());
+}
+
+TEST_CASE("Huffman tree handles boundary symbol value") {
+  huffman::HuffmanNode root{};
+  huffman::HuffmanNode left{};
+  huffman::HuffmanNode right{};
+
+  left.symbol = 0;
+  right.symbol = 255;
+
+  root.left = std::make_unique<huffman::HuffmanNode>(std::move(left));
+  root.right = std::make_unique<huffman::HuffmanNode>(std::move(right));
+  auto serialized = huffman::serialize_tree(&root);
+
+  REQUIRE(serialized.bit_count == 19);
+
+  CHECK(serialized.bytes.size() == 3);
+  CHECK(serialized.bytes[0] == 0x40);
+  CHECK(serialized.bytes[1] == 0x3F);
+  CHECK(serialized.bytes[2] == 0xE0);
+}

@@ -100,7 +100,7 @@ void generate_code(const HuffmanNode* node, HuffmanCode& current_code, CodeTable
   }
 }
 
-//
+// encode input symbols using huffman code table
 EncodedData encode(std::span<const std::uint8_t> input, const CodeTable& code_table) {
   EncodedData encode_data;
   std::uint8_t current_byte{};
@@ -122,5 +122,49 @@ EncodedData encode(std::span<const std::uint8_t> input, const CodeTable& code_ta
     encode_data.bytes.push_back(current_byte);
   }
   return encode_data;
+}
+
+// (helper) pack  one bit into a byte
+void write_bit(EncodedData& serialized_tree, std::uint8_t& current_byte, std::size_t& counter,
+               bool bit) {
+  current_byte |= static_cast<std::uint8_t>(static_cast<std::uint8_t>(bit) << (7 - counter));
+  ++counter;
+  ++serialized_tree.bit_count;
+  if (counter == 8) {
+    serialized_tree.bytes.push_back(current_byte);
+    current_byte = 0;
+    counter = 0;
+  }
+}
+
+// (helper) serialize the huffman tree in preorder
+void serialize_node(const HuffmanNode* current_node, EncodedData& serialized_tree,
+                    std::uint8_t& current_byte, std::size_t& counter) {
+  if (current_node == nullptr) {
+    return;
+  }
+  if (current_node->is_leaf()) {
+    write_bit(serialized_tree, current_byte, counter, true); // 1
+    for (int index = 7; index >= 0; index--) {
+      bool bit = (current_node->symbol >> index) & 1;
+      write_bit(serialized_tree, current_byte, counter, bit);
+    }
+  } else {
+    write_bit(serialized_tree, current_byte, counter, false); // 0
+    serialize_node(current_node->left.get(), serialized_tree, current_byte, counter);
+    serialize_node(current_node->right.get(), serialized_tree, current_byte, counter);
+  }
+}
+
+// serialize the tree and return the packed bits
+EncodedData serialize_tree(const HuffmanNode* node) {
+  EncodedData serialized_tree{};
+  std::uint8_t current_byte{};
+  std::size_t counter{};
+  serialize_node(node, serialized_tree, current_byte, counter);
+  if (counter != 0) {
+    serialized_tree.bytes.push_back(current_byte);
+  }
+  return serialized_tree;
 }
 } // namespace huffman
